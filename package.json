@@ -1,13 +1,42 @@
 {
-  "name": "codexray",
+  "name": "@xnt/codexray",
   "version": "0.1.0",
   "description": "A local-first code-health and refactoring analysis tool for TypeScript repositories",
-  "main": "dist/index.js",
+  "keywords": [
+    "typescript",
+    "code-analysis",
+    "refactoring",
+    "cli",
+    "static-analysis",
+    "code-health"
+  ],
+  "homepage": "https://github.com/xnt/codexray#readme",
+  "bugs": {
+    "url": "https://github.com/xnt/codexray/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xnt/codexray.git"
+  },
+  "license": "MIT",
+  "author": "Vicente Plata",
+  "type": "commonjs",
+  "main": "dist/cli/index.js",
+  "types": "dist/cli/index.d.ts",
   "bin": {
     "codexray": "dist/cli/index.js"
   },
+  "directories": {
+    "test": "tests"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "build": "tsc",
+    "prepublishOnly": "npm run clean && npm run build",
     "start": "node dist/cli/index.js",
     "scan": "node dist/cli/index.js scan",
     "scan:sample": "node dist/cli/index.js scan tests/fixtures/sample-project",
@@ -20,16 +49,6 @@
     "lint": "eslint src --ext .ts",
     "clean": "rm -rf dist"
   },
-  "keywords": [
-    "typescript",
-    "code-analysis",
-    "refactoring",
-    "cli",
-    "static-analysis",
-    "code-health"
-  ],
-  "author": "",
-  "license": "MIT",
   "dependencies": {
     "commander": "^12.0.0",
     "ts-morph": "^21.0.0",
@@ -44,5 +63,8 @@
   },
   "engines": {
     "node": ">=18.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
