@@ -7,7 +7,7 @@
  */
 
 import { Command } from 'commander';
-import { createScanCommand, createFixCommand, createReportCommand, createExplainCommand } from './commands/index.js';
+import { createScanCommand, createFixCommand, createReportCommand, createExplainCommand, createPlanCommand, createSymbolsCommand } from './commands/index.js';
 
 // Create the main program
 const program = new Command();
@@ -22,6 +22,8 @@ program.addCommand(createScanCommand());
 program.addCommand(createFixCommand());
 program.addCommand(createReportCommand());
 program.addCommand(createExplainCommand());
+program.addCommand(createPlanCommand());
+program.addCommand(createSymbolsCommand());
 
 // Parse and run
 program.parse(process.argv);

@@ -4,17 +4,20 @@ A local-first code-health and refactoring analysis tool for TypeScript repositor
 
 ## Overview
 
-Codexray scans TypeScript codebases, detects maintainability and structural issues, reports findings in a clean structured way, and optionally applies a limited set of safe autofixes. It runs entirely offline after install and is designed to be easy to Dockerize.
+Codexray scans TypeScript codebases, detects maintainability and structural issues, scores overall health with a letter grade (A–F), generates actionable refactor plans, and visualises symbol-level relationships — all entirely offline. It runs locally after install and is designed to be easy to Dockerize.
 
 ## Features
 
-- **CLI-first UX** - Simple command-line interface
-- **Local-first** - No network dependencies at runtime
-- **TypeScript only** - Focused analysis for TypeScript projects
-- **Structured findings** - Clear, actionable reports
-- **JSON output** - Easy integration with other tools
-- **Safe autofixes** - Limited transformations for clearly safe cases
-- **Extensible** - Designed to support more rules and output adapters
+- **CLI-first UX** — Simple command-line interface with six commands: `scan`, `fix`, `report`, `explain`, `plan`, `symbols`
+- **Local-first** — No network dependencies at runtime
+- **TypeScript only** — Focused analysis for TypeScript projects
+- **10 built-in rules** — Complexity, nesting, params, abstraction mixing, error handling, god modules, boolean traps, switch polymorphism, and more
+- **Maintainability rating** — A–F letter grade with penalty breakdowns and hotspot identification
+- **Refactor planner** — Findings are clustered, root-causes inferred, and prioritised plan items generated with rationale and steps
+- **Symbol analysis** — Discovers functions, classes, methods, and arrow functions; builds a call/containment graph; visualises relationships in TUI and HTML
+- **Multi-format output** — Terminal (coloured), JSON, and HTML reports for scans, plans, and symbols
+- **Safe autofixes** — Limited transformations for clearly safe cases (e.g., early-return refactoring)
+- **Extensible** — Designed to support more rules, reporters, and clustering strategies
 
 ## Quick Start
 
@@ -39,11 +42,20 @@ npm run scan -- ./src --verbose
 npm run scan -- ./src --format json
 npm run scan -- ./src --rules max-params,no-large-functions
 
+# Generate a refactor plan
+npm run plan:sample
+
+# Visualise symbols and their relationships
+npm run symbols:sample
+
 # Preview autofixes (dry-run)
 npm run fix:dry
 
 # Run all tests
 npm test
+
+# Run tests with coverage
+npm test -- --coverage
 ```
 
 ## Installation
@@ -68,6 +80,9 @@ codexray scan ./src
 
 # Scan with JSON output
 codexray scan ./src --format json
+
+# Scan with HTML output
+codexray scan ./src --format html --output report.html
 
 # Scan with specific rules
 codexray scan ./src --rules max-params,no-large-functions
@@ -103,6 +118,9 @@ codexray report ./src
 
 # Generate JSON report
 codexray report ./src --format json --output report.json
+
+# Generate HTML report
+codexray report ./src --format html --output report.html
 ```
 
 ### Explain rules
@@ -114,6 +132,43 @@ codexray explain
 # Explain a specific rule
 codexray explain no-large-functions
 ```
+
+### Generate a refactor plan
+
+```bash
+# Terminal plan (default)
+codexray plan ./src
+
+# JSON plan
+codexray plan ./src --format json --output plan.json
+
+# HTML plan
+codexray plan ./src --format html --output plan.html
+
+# Plan for specific rules only
+codexray plan ./src --rules no-large-functions,no-deep-nesting
+```
+
+The planner clusters related findings, infers root causes, and produces prioritised plan items with:
+- **Rationale** — why this refactoring is needed
+- **Proposed steps** — concrete, ordered actions
+- **Impact / effort / confidence** estimates
+- **Symbol-aware clustering** — groups findings that affect related functions or methods
+
+### Explore symbols
+
+```bash
+# Terminal symbol explorer (default)
+codexray symbols ./src
+
+# HTML symbol report
+codexray symbols ./src --format html --output symbols.html
+```
+
+The symbols command discovers all functions, classes, methods, arrow functions, constructors, and accessors. It builds a call/containment graph and renders:
+- Per-file symbol tree with call edges
+- Kind breakdown and summary statistics
+- **TLDR** — busiest files, largest classes, most-connected symbols, and export surface at a glance
 
 ## Built-in Rules
 
@@ -378,12 +433,25 @@ npm run build
 # Run tests
 npm test
 npm run test:watch    # Watch mode
+npm test -- --coverage  # Coverage report
 
-# Available npm scripts
+# Scan shortcuts
 npm run scan          # Scan (pass path after --)
 npm run scan:sample   # Scan sample fixture
 npm run scan:src      # Scan Codexray's source
 npm run scan:json     # Scan with JSON output
+npm run scan:html     # Scan with HTML output
+
+# Plan shortcuts
+npm run plan:sample   # Plan for sample fixture
+npm run plan:json     # Plan as JSON
+npm run plan:html     # Plan as HTML
+
+# Symbol shortcuts
+npm run symbols:sample  # Symbols for sample fixture
+npm run symbols:html    # Symbols as HTML
+
+# Fix shortcuts
 npm run fix:dry       # Preview autofixes
 ```
 
@@ -394,6 +462,8 @@ Use `--` to pass arguments to npm scripts:
 ```bash
 npm run scan -- ./your-project
 npm run scan -- ./src --verbose --format json
+npm run plan -- ./your-project --format html --output plan.html
+npm run symbols -- ./your-project
 ```
 
 ## Architecture
@@ -402,21 +472,27 @@ Codexray is designed with clean separation of concerns:
 
 ```
 src/
-├── cli/           # CLI layer (commands, entry point)
+├── cli/           # CLI layer (commands: scan, fix, report, explain, plan, symbols)
 ├── core/          # Analysis engine (scanner, analyzer, project loader)
-├── rules/         # Rule system (types, registry, implementations)
+├── rules/         # Rule system (types, registry, 10 implementations)
 ├── findings/      # Finding model (types)
 ├── fixes/         # Fix/edit model (types, apply logic)
-├── reporters/     # Output adapters (terminal, JSON)
+├── planner/       # Refactor planner (clustering, inference, priority, generation)
+├── rating/        # Maintainability rating engine (A–F grading)
+├── symbols/       # Symbol subsystem (discovery, graph, index, call resolution)
+├── reporters/     # Output adapters (terminal, JSON, HTML — for scans, plans, symbols)
 ├── config/        # Configuration (types, defaults)
-└── utils/         # AST utilities
+└── utils/         # AST helpers, error-handling helpers, scoring helpers
 ```
 
 ### Extension Points
 
-- **Rules**: Add new rules by implementing the `Rule` interface
-- **Reporters**: Add new output formats by implementing the reporter pattern
+- **Rules**: Add new rules by implementing the `Rule` interface in `src/rules/implementations/`
+- **Reporters**: Add new output formats by implementing the reporter pattern in `src/reporters/`
 - **Fixes**: Add autofix capabilities by implementing `AutoFixableRule`
+- **Planner patterns**: Add inference heuristics in `src/planner/inference.ts`
+- **Clustering strategies**: Add new grouping strategies in `src/planner/clustering.ts`
+- **Symbol analysis**: Extend the symbol graph with new edge types or cross-file resolution
 
 ## License
 
