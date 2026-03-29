@@ -29,11 +29,19 @@ function createFinding(
   const functionName = getFunctionName(func);
   const startLine = func.getStartLineNumber();
   const endLine = func.getEndLineNumber();
+  const combinedScore = highLevel.score + lowLevel.score;
   
   return {
     id: context.generateId(),
     ruleId: 'mixed-abstraction-levels',
     severity: context.config.severity ?? 'warning',
+    confidence: 'medium',
+    magnitude: {
+      value: combinedScore,
+      threshold: 3,
+      unit: 'abstraction signals',
+      severityRatio: combinedScore / 3
+    },
     title: functionName
       ? `Function "${functionName}" mixes abstraction levels`
       : `Anonymous function mixes abstraction levels`,
@@ -83,6 +91,14 @@ export const mixedAbstractionLevelsRule: Rule = {
       minHighLevelScore: 1,
       minLowLevelScore: 2
     }
+  },
+  ratingMetadata: {
+    category: 'maintainability',
+    baseWeight: 7,
+    isCritical: false,
+    defaultConfidence: 'medium',
+    supportsMagnitude: true,
+    diminishingReturnsThreshold: 3
   },
   
   check(context: RuleContext): RuleResult {

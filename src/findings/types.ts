@@ -6,6 +6,30 @@
 
 export type Severity = 'error' | 'warning' | 'info' | 'hint';
 
+/**
+ * Confidence level of a finding - how certain the rule is about this issue
+ */
+export type Confidence = 'high' | 'medium' | 'low';
+
+/**
+ * Magnitude of a finding - the relative impact/scale of the issue
+ * This is rule-specific: for large functions it's lines over limit,
+ * for nesting it's depth exceeded, etc.
+ */
+export interface FindingMagnitude {
+  /** The measured value (e.g., 150 lines, nesting depth of 6) */
+  value: number;
+  
+  /** The threshold that was exceeded */
+  threshold: number;
+  
+  /** The unit of measurement */
+  unit: string;
+  
+  /** Normalized severity ratio (value / threshold, capped at reasonable max) */
+  severityRatio: number;
+}
+
 export interface SourceRange {
   startLine: number;
   startColumn: number;
@@ -33,6 +57,12 @@ export interface Finding {
   
   /** Severity level */
   severity: Severity;
+  
+  /** Confidence level - how certain the rule is about this issue */
+  confidence: Confidence;
+  
+  /** Magnitude of the issue - rule-specific impact measurement */
+  magnitude?: FindingMagnitude;
   
   /** Short title for the finding */
   title: string;
@@ -80,4 +110,7 @@ export interface FindingsResult {
   
   /** Path that was analyzed */
   analyzedPath: string;
+  
+  /** Maintainability rating breakdown */
+  rating?: import('../rating/types.js').RatingBreakdown;
 }

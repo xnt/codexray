@@ -91,6 +91,7 @@ function createFinding(
     id: context.generateId(),
     ruleId: 'boolean-parameter-trap',
     severity: context.config.severity ?? 'warning',
+    confidence: 'high',
     title: functionName
       ? `Boolean parameter "${paramName}" in function "${functionName}" creates ambiguous call sites`
       : `Boolean parameter "${paramName}" creates ambiguous call sites`,
@@ -138,6 +139,14 @@ export const booleanParameterTrapRule: Rule = {
     options: {
       minPosition: 0
     }
+  },
+  ratingMetadata: {
+    category: 'maintainability',
+    baseWeight: 5,
+    isCritical: false,
+    defaultConfidence: 'high',
+    supportsMagnitude: false,
+    diminishingReturnsThreshold: 3
   },
   
   check(context: RuleContext): RuleResult {

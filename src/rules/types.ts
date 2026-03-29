@@ -5,7 +5,56 @@
  */
 
 import type { SourceFile, Node } from 'ts-morph';
-import type { Finding, Severity } from '../findings/types.js';
+import type { Finding, Severity, Confidence } from '../findings/types.js';
+
+/**
+ * Rule category for systemic breadth penalties
+ */
+export type RuleCategory = 'maintainability' | 'complexity' | 'style' | 'correctness' | 'architecture';
+
+/**
+ * Rating metadata for a rule - controls how findings affect the maintainability score
+ */
+export interface RuleRatingMetadata {
+  /** Category for systemic breadth calculations */
+  category: RuleCategory;
+  
+  /** 
+   * Base weight for this rule's impact on the score (0-10)
+   * Higher = more impact on maintainability
+   */
+  baseWeight: number;
+  
+  /** 
+   * Whether this is a critical architectural rule.
+   * Critical rules have escalation effects and can cap the max score.
+   */
+  isCritical: boolean;
+  
+  /** 
+   * Maximum score cap when critical violations exist (0-100).
+   * If undefined, no cap is applied.
+   */
+  scoreCap?: number;
+  
+  /** 
+   * Default confidence level for findings from this rule.
+   * Can be overridden per-finding.
+   */
+  defaultConfidence: Confidence;
+  
+  /** 
+   * Whether findings from this rule support magnitude measurement.
+   * If true, findings should include magnitude data.
+   */
+  supportsMagnitude: boolean;
+  
+  /** 
+   * Threshold for diminishing returns (violations per file before penalty reduction).
+   * Default is 3.
+   */
+  diminishingReturnsThreshold?: number;
+}
 
 export interface RuleConfig {
   /** Whether the rule is enabled */
@@ -54,6 +103,9 @@ export interface Rule {
   
   /** Default configuration */
   defaultConfig: RuleConfig;
+  
+  /** Rating metadata for scoring calculations */
+  ratingMetadata: RuleRatingMetadata;
   
   /**
    * Check a source file and return findings
@@ -111,5 +163,7 @@ export interface RuleMetadata {
   description: string;
   defaultSeverity: Severity;
   hasAutoFix: boolean;
-  category: 'maintainability' | 'complexity' | 'style' | 'correctness';
+  category: RuleCategory;
+  isCritical: boolean;
+  baseWeight: number;
 }

@@ -5,6 +5,7 @@
  */
 
 import type { Finding, FindingsResult, Severity } from '../findings/types.js';
+import type { RatingBreakdown, MaintainabilityGrade } from '../rating/types.js';
 
 // Use chalk for colors (ESM/CommonJS compatibility)
 const chalk = require('chalk');
@@ -23,6 +24,14 @@ const SEVERITY_ICONS: Record<Severity, string> = {
   hint: '💡'
 };
 
+const GRADE_COLORS: Record<MaintainabilityGrade, typeof chalk> = {
+  A: chalk.green,
+  B: chalk.cyan,
+  C: chalk.yellow,
+  D: chalk.magenta,
+  F: chalk.red
+};
+
 export interface TerminalReporterOptions {
   /** Show code snippets */
   showCode?: boolean;
@@ -35,6 +44,9 @@ export interface TerminalReporterOptions {
   
   /** Verbose output */
   verbose?: boolean;
+  
+  /** Show detailed rating breakdown */
+  showRatingDetails?: boolean;
 }
 
 /**
@@ -48,7 +60,8 @@ export function formatTerminal(
     showCode = true,
     maxFindings,
     showSuggestions = true,
-    verbose = false
+    verbose = false,
+    showRatingDetails = false
   } = options;
   
   const lines: string[] = [];
@@ -63,6 +76,12 @@ export function formatTerminal(
   // Summary
   lines.push(formatSummary(result));
   lines.push('');
+  
+  // Rating details if requested
+  if (showRatingDetails && result.rating) {
+    lines.push(formatRatingDetails(result.rating));
+    lines.push('');
+  }
   
   // Findings
   if (result.findings.length === 0) {
@@ -99,7 +118,77 @@ export function formatTerminal(
   lines.push(chalk.gray('─'.repeat(60)));
   lines.push(chalk.gray(`Analyzed: ${result.analyzedPath}`));
   lines.push(chalk.gray(`Timestamp: ${result.timestamp}`));
+  lines.push(chalk.gray('made with Grok & Codexray [https://github.com/xnt/codexray] by Vicente Plata [https://x.com/xnt]'));
   lines.push('');
+  
+  return lines.join('\n');
+}
+
+/**
+ * Format detailed rating breakdown
+ */
+function formatRatingDetails(rating: RatingBreakdown): string {
+  const lines: string[] = [];
+  
+  lines.push(chalk.bold('Rating Details:'));
+  lines.push(chalk.gray('─'.repeat(60)));
+  
+  // Top contributing rules
+  if (rating.topContributingRules.length > 0) {
+    lines.push('');
+    lines.push(chalk.bold('Top Contributing Rules:'));
+    for (const rule of rating.topContributingRules.slice(0, 5)) {
+      const critical = rule.isCritical ? chalk.red(' [CRITICAL]') : '';
+      lines.push(`  ${chalk.yellow(rule.ruleId)}${critical}`);
+      lines.push(`    Penalty: ${rule.totalPenalty.toFixed(1)} (${rule.contributionPercentage.toFixed(1)}%)`);
+      lines.push(`    Findings: ${rule.findingCount}`);
+      if (rule.diminishingReturnsApplied) {
+        lines.push(chalk.gray('    (diminishing returns applied)'));
+      }
+    }
+  }
+  
+  // Hotspot files
+  if (rating.hotspotFiles.length > 0) {
+    const hotspots = rating.hotspotFiles.filter(f => f.hotspotPenaltyApplied);
+    if (hotspots.length > 0) {
+      lines.push('');
+      lines.push(chalk.bold('Hotspot Files:'));
+      for (const file of hotspots.slice(0, 5)) {
+        lines.push(`  ${chalk.yellow(file.filePath)}`);
+        lines.push(`    Findings: ${file.findingCount}`);
+        lines.push(`    Categories: ${file.categoriesViolated}`);
+        lines.push(`    Concentration: ${file.concentrationScore.toFixed(1)}`);
+      }
+    }
+  }
+  
+  // Category summaries
+  if (rating.categorySummaries.length > 0) {
+    lines.push('');
+    lines.push(chalk.bold('By Category:'));
+    for (const cat of rating.categorySummaries) {
+      if (cat.rulesViolated > 0) {
+        const breadthIndicator = cat.contributesToBreadthPenalty ? chalk.yellow(' ⚠') : '';
+        lines.push(`  ${cat.category}${breadthIndicator}`);
+        lines.push(`    Rules: ${cat.rulesViolated}, Findings: ${cat.findingCount}`);
+        lines.push(`    Penalty: ${cat.totalPenalty.toFixed(1)}`);
+      }
+    }
+  }
+  
+  // Penalty rationales
+  if (rating.penaltyRationales.length > 0) {
+    lines.push('');
+    lines.push(chalk.bold('Penalty Rationales:'));
+    for (const rationale of rating.penaltyRationales) {
+      const icon = rationale.type === 'diminishing-returns' ? '💡' : '⚠';
+      lines.push(`  ${icon} ${rationale.description}`);
+      if (rationale.affectedItems.length > 0) {
+        lines.push(chalk.gray(`    Affects: ${rationale.affectedItems.slice(0, 3).join(', ')}`));
+      }
+    }
+  }
   
   return lines.join('\n');
 }
@@ -109,9 +198,41 @@ export function formatTerminal(
  */
 function formatSummary(result: FindingsResult): string {
   const lines: string[] = [];
-  const { summary, scannedFiles } = result;
+  const { summary, scannedFiles, rating } = result;
   
   lines.push(chalk.bold('Summary:'));
+  
+  // Add rating if available
+  if (rating) {
+    const gradeColor = GRADE_COLORS[rating.grade];
+    lines.push('');
+    lines.push(chalk.bold('Maintainability Rating:'));
+    lines.push(`  Grade: ${gradeColor(chalk.bold(rating.grade))} (${gradeColor(rating.finalScore.toFixed(1))}/100)`);
+    lines.push(`  ${chalk.gray(getGradeDescription(rating.grade))}`);
+    
+    if (rating.criticalViolations > 0) {
+      lines.push(`  ${chalk.red(`⚠ ${rating.criticalViolations} critical architectural violation(s)`)}`);
+    }
+    
+    // Show penalty breakdown
+    lines.push('');
+    lines.push(chalk.gray('  Score breakdown:'));
+    lines.push(chalk.gray(`    Base: 100 - ${rating.totalBasePenalty.toFixed(1)} (penalties)`));
+    if (rating.diminishingReturnsAdjustment > 0) {
+      lines.push(chalk.gray(`    + ${rating.diminishingReturnsAdjustment.toFixed(1)} (diminishing returns reduction)`));
+    }
+    if (rating.hotspotPenalty > 0) {
+      lines.push(chalk.gray(`    - ${rating.hotspotPenalty.toFixed(1)} (hotspot concentration)`));
+    }
+    if (rating.systemicBreadthPenalty > 0) {
+      lines.push(chalk.gray(`    - ${rating.systemicBreadthPenalty.toFixed(1)} (systemic breadth)`));
+    }
+    if (rating.criticalRuleCap !== undefined) {
+      lines.push(chalk.gray(`    → Capped at ${rating.criticalRuleCap} (critical rule violations)`));
+    }
+    lines.push('');
+  }
+  
   lines.push(`  Files analyzed: ${chalk.white(summary.filesAnalyzed.toString())}`);
   lines.push(`  Files with issues: ${summary.filesWithIssues > 0 
     ? chalk.yellow(summary.filesWithIssues.toString()) 
@@ -148,6 +269,19 @@ function formatSummary(result: FindingsResult): string {
   }
   
   return lines.join('\n');
+}
+
+/**
+ * Get description for a grade
+ */
+function getGradeDescription(grade: MaintainabilityGrade): string {
+  switch (grade) {
+    case 'A': return 'Excellent maintainability';
+    case 'B': return 'Good maintainability with minor issues';
+    case 'C': return 'Acceptable maintainability with notable issues';
+    case 'D': return 'Poor maintainability, refactoring recommended';
+    case 'F': return 'Critical maintainability issues';
+  }
 }
 
 /**

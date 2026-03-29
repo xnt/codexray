@@ -60,7 +60,9 @@ class RuleRegistry {
       description: rule.description,
       defaultSeverity: rule.defaultSeverity,
       hasAutoFix: 'canAutoFix' in rule && 'generateFix' in rule,
-      category: this.getRuleCategory(rule.id)
+      category: rule.ratingMetadata.category,
+      isCritical: rule.ratingMetadata.isCritical,
+      baseWeight: rule.ratingMetadata.baseWeight
     }));
   }
   
@@ -69,7 +71,7 @@ class RuleRegistry {
    */
   getByCategory(category: RuleMetadata['category']): Rule[] {
     return this.getAll().filter(rule => 
-      this.getRuleCategory(rule.id) === category
+      rule.ratingMetadata.category === category
     );
   }
   
@@ -82,23 +84,6 @@ class RuleRegistry {
       // Rules are enabled by default unless explicitly disabled
       return config?.enabled !== false;
     });
-  }
-  
-  /**
-   * Get rule category based on rule ID
-   */
-  private getRuleCategory(ruleId: string): RuleMetadata['category'] {
-    // Map rule IDs to categories
-    if (ruleId.startsWith('no-')) {
-      return 'maintainability';
-    }
-    if (ruleId.includes('max-') || ruleId.includes('complexity')) {
-      return 'complexity';
-    }
-    if (ruleId.startsWith('prefer-')) {
-      return 'style';
-    }
-    return 'maintainability';
   }
   
   /**

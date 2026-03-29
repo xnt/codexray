@@ -33,6 +33,13 @@ function createFinding(
     id: context.generateId(),
     ruleId: 'max-params',
     severity: context.config.severity ?? 'warning',
+    confidence: 'high',
+    magnitude: {
+      value: paramCount,
+      threshold: maxParams,
+      unit: 'parameters',
+      severityRatio: paramCount / maxParams
+    },
     title: name
       ? `Function "${name}" has too many parameters (${paramCount})`
       : `Anonymous function has too many parameters (${paramCount})`,
@@ -77,6 +84,14 @@ export const maxParamsRule: Rule = {
     options: {
       maxParams: DEFAULT_MAX_PARAMS
     }
+  },
+  ratingMetadata: {
+    category: 'complexity',
+    baseWeight: 5,
+    isCritical: false,
+    defaultConfidence: 'high',
+    supportsMagnitude: true,
+    diminishingReturnsThreshold: 3
   },
   
   check(context: RuleContext): RuleResult {

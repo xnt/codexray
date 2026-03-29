@@ -129,6 +129,13 @@ function createFinding(
     id: context.generateId(),
     ruleId: 'prefer-early-return',
     severity: context.config.severity ?? 'info',
+    confidence: 'medium',
+    magnitude: {
+      value: nestingLevel,
+      threshold: 2,
+      unit: 'nesting level',
+      severityRatio: nestingLevel / 2
+    },
     title: name
       ? `Function "${name}" could use early return pattern`
       : `Anonymous function could use early return pattern`,
@@ -173,6 +180,14 @@ export const preferEarlyReturnRule: Rule & Partial<AutoFixableRule> = {
     options: {
       minNestingLevel: DEFAULT_MIN_NESTING_LEVEL
     }
+  },
+  ratingMetadata: {
+    category: 'style',
+    baseWeight: 2,
+    isCritical: false,
+    defaultConfidence: 'medium',
+    supportsMagnitude: true,
+    diminishingReturnsThreshold: 5
   },
   
   check(context: RuleContext): RuleResult {

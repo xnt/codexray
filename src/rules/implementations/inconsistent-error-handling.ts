@@ -66,6 +66,13 @@ function createFinding(
     id: context.generateId(),
     ruleId: 'inconsistent-error-handling',
     severity: context.config.severity ?? 'warning',
+    confidence: 'medium',
+    magnitude: {
+      value: uniqueStrategies.length,
+      threshold: 2,
+      unit: 'different strategies',
+      severityRatio: uniqueStrategies.length / 2
+    },
     title: `Inconsistent error handling strategies in file`,
     message: `This file uses ${uniqueStrategies.length} different error handling strategies: ${description}. ` +
       `Inconsistent error handling makes the codebase harder to understand and can lead to missed errors. ` +
@@ -111,6 +118,14 @@ export const inconsistentErrorHandlingRule: Rule = {
     options: {
       minFunctionCount: 2
     }
+  },
+  ratingMetadata: {
+    category: 'architecture',
+    baseWeight: 6,
+    isCritical: false,
+    defaultConfidence: 'medium',
+    supportsMagnitude: true,
+    diminishingReturnsThreshold: 1 // One finding per file is enough
   },
   
   check(context: RuleContext): RuleResult {

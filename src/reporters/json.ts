@@ -17,6 +17,9 @@ export interface JsonReporterOptions {
 export interface JsonOutput {
   /** Report version */
   version: string;
+
+  /** Attribution */
+  attribution: string;
   
   /** Analysis timestamp */
   timestamp: string;
@@ -83,6 +86,7 @@ export function formatJson(
   
   const output: JsonOutput = {
     version: '1.0.0',
+    attribution: 'made with Grok & Codexray [https://github.com/xnt/codexray] by Vicente Plata [https://x.com/xnt]',
     timestamp: result.timestamp,
     analyzedPath: result.analyzedPath,
     summary: result.summary,

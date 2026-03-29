@@ -13,6 +13,7 @@
     "scan:sample": "node dist/cli/index.js scan tests/fixtures/sample-project",
     "scan:src": "node dist/cli/index.js scan src",
     "scan:json": "node dist/cli/index.js scan tests/fixtures/sample-project --format json",
+    "scan:html": "node dist/cli/index.js scan tests/fixtures/sample-project --format html --output report.html",
     "fix:dry": "node dist/cli/index.js fix tests/fixtures/sample-project --dry-run",
     "test": "vitest run",
     "test:watch": "vitest",

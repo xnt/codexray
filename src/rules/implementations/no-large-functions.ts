@@ -28,11 +28,19 @@ function createFinding(
   const name = getFunctionName(node);
   const startLine = node.getStartLineNumber();
   const endLine = node.getEndLineNumber();
+  const exceeded = lineCount - maxLines;
   
   return {
     id: context.generateId(),
     ruleId: 'no-large-functions',
     severity: context.config.severity ?? 'warning',
+    confidence: 'high',
+    magnitude: {
+      value: lineCount,
+      threshold: maxLines,
+      unit: 'lines',
+      severityRatio: lineCount / maxLines
+    },
     title: name
       ? `Function "${name}" is too large (${lineCount} lines)`
       : `Anonymous function is too large (${lineCount} lines)`,
@@ -58,7 +66,7 @@ function createFinding(
     metadata: {
       lineCount,
       maxLines,
-      exceeded: lineCount - maxLines
+      exceeded
     }
   };
 }
@@ -73,6 +81,14 @@ export const noLargeFunctionsRule: Rule = {
     options: {
       maxLines: DEFAULT_MAX_LINES
     }
+  },
+  ratingMetadata: {
+    category: 'complexity',
+    baseWeight: 6,
+    isCritical: false,
+    defaultConfidence: 'high',
+    supportsMagnitude: true,
+    diminishingReturnsThreshold: 3
   },
   
   check(context: RuleContext): RuleResult {

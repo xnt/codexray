@@ -10,6 +10,8 @@ import type { CodexrayConfig } from '../config/types.js';
 import { ruleRegistry, generateFindingId } from '../rules/registry.js';
 import { builtInRules } from '../rules/implementations/index.js';
 import type { ScanResult, ScannedFile } from './scanner.js';
+import { calculateRating } from '../rating/engine.js';
+import type { RatingOptions } from '../rating/types.js';
 
 // Register built-in rules on module load
 builtInRules.forEach(rule => ruleRegistry.register(rule));
@@ -20,13 +22,19 @@ export interface AnalyzeOptions {
   
   /** Custom configuration */
   config?: CodexrayConfig;
+  
+  /** Include rating calculation in results */
+  includeRating?: boolean;
+  
+  /** Rating engine options */
+  ratingOptions?: RatingOptions;
 }
 
 /**
  * Analyze a scanned project
  */
 export function analyze(scanResult: ScanResult, options: AnalyzeOptions = {}): FindingsResult {
-  const { rules: requestedRules, config } = options;
+  const { rules: requestedRules, config, includeRating = true, ratingOptions } = options;
   const findings: Finding[] = [];
   const filesWithIssues = new Set<string>();
   
@@ -51,12 +59,18 @@ export function analyze(scanResult: ScanResult, options: AnalyzeOptions = {}): F
   // Get list of scanned files (relative paths)
   const scannedFiles = scanResult.files.map(f => f.relativePath);
   
+  // Calculate rating if requested
+  const rating = includeRating 
+    ? calculateRating(findings, scanResult.files.length, ratingOptions)
+    : undefined;
+  
   return {
     findings,
     summary,
     scannedFiles,
     timestamp: new Date().toISOString(),
-    analyzedPath: scanResult.rootPath
+    analyzedPath: scanResult.rootPath,
+    rating
   };
 }
 

@@ -33,6 +33,13 @@ function createFinding(
     id: context.generateId(),
     ruleId: 'no-deep-nesting',
     severity: context.config.severity ?? 'warning',
+    confidence: 'high',
+    magnitude: {
+      value: nestingDepth,
+      threshold: maxDepth,
+      unit: 'nesting levels',
+      severityRatio: nestingDepth / maxDepth
+    },
     title: name
       ? `Function "${name}" has deep nesting (depth: ${nestingDepth})`
       : `Anonymous function has deep nesting (depth: ${nestingDepth})`,
@@ -77,6 +84,14 @@ export const noDeepNestingRule: Rule = {
     options: {
       maxDepth: DEFAULT_MAX_DEPTH
     }
+  },
+  ratingMetadata: {
+    category: 'complexity',
+    baseWeight: 7,
+    isCritical: false,
+    defaultConfidence: 'high',
+    supportsMagnitude: true,
+    diminishingReturnsThreshold: 3
   },
   
   check(context: RuleContext): RuleResult {

@@ -67,6 +67,13 @@ function createFinding(
     id: context.generateId(),
     ruleId: 'god-module',
     severity: context.config.severity ?? 'warning',
+    confidence: 'medium',
+    magnitude: {
+      value: analysis.score,
+      threshold: 3,
+      unit: 'god module score',
+      severityRatio: analysis.score / 3
+    },
     title: `File appears to be a "god module" (score: ${analysis.score})`,
     message: `This file has ${reasons.join(', ')}. ` +
       `Consider splitting into smaller, focused modules with single responsibilities. ` +
@@ -116,6 +123,15 @@ export const godModuleRule: Rule = {
     options: {
       minScore: 3
     }
+  },
+  ratingMetadata: {
+    category: 'architecture',
+    baseWeight: 10,
+    isCritical: true,
+    scoreCap: 70, // Can't score above 70 if god modules exist
+    defaultConfidence: 'medium',
+    supportsMagnitude: true,
+    diminishingReturnsThreshold: 1 // Each god module is significant
   },
   
   check(context: RuleContext): RuleResult {

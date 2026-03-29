@@ -44,6 +44,13 @@ function createFinding(
     id: context.generateId(),
     ruleId: 'switch-wants-polymorphism',
     severity: context.config.severity ?? 'info',
+    confidence: 'medium',
+    magnitude: {
+      value: analysis.caseCount,
+      threshold: 3,
+      unit: 'cases',
+      severityRatio: analysis.caseCount / 3
+    },
     title: `Switch statement on "${analysis.discriminantName}" might benefit from polymorphism`,
     message: `This switch has ${analysis.caseCount} cases with ${Math.round(analysis.structuralSimilarity * 100)}% structural similarity. ` +
       `${suggestion}. ` +
@@ -91,6 +98,14 @@ export const switchWantsPolymorphismRule: Rule = {
       minCases: 3,
       minStructuralSimilarity: 0.6
     }
+  },
+  ratingMetadata: {
+    category: 'style',
+    baseWeight: 3,
+    isCritical: false,
+    defaultConfidence: 'medium',
+    supportsMagnitude: true,
+    diminishingReturnsThreshold: 3
   },
   
   check(context: RuleContext): RuleResult {
