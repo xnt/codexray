@@ -102,3 +102,24 @@ The architecture supports future additions:
 - More rules
 
 These are extension points only - not currently implemented.
+
+## Cursor Cloud specific instructions
+
+This is a self-contained Node.js CLI tool with no external services, databases, or Docker dependencies. The update script runs `npm install && npm run build` to keep dependencies and compiled output fresh.
+
+### Key commands
+
+All standard dev commands are in `package.json` scripts — see README "Development" section for the full list. The most common:
+
+- **Tests:** `npm test` (Vitest, 259 tests across 28 files)
+- **Build:** `npm run build` (TypeScript → `dist/`)
+- **Scan sample:** `npm run scan:sample`
+- **Plan sample:** `npm run plan:sample`
+- **Symbols sample:** `npm run symbols:sample`
+- **Fix dry-run:** `npm run fix:dry`
+
+### Known caveats
+
+- **Lint script is broken:** `npm run lint` references `eslint` but ESLint is not in `devDependencies` and has no config file. The command will fail with `eslint: not found`. This is a pre-existing repo gap.
+- **Build required before CLI:** The CLI runs from `dist/`, so `npm run build` must complete before any `npm run scan:*`, `npm run plan:*`, `npm run symbols:*`, or `npm run fix:*` commands.
+- **CJS deprecation warning:** Vitest emits a harmless "CJS build of Vite's Node API is deprecated" warning on every test run — safe to ignore.
